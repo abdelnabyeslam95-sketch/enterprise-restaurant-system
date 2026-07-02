@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة التحكم للمدير العام | نظام المطاعم</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <!-- Chart.js CDN for interactive visual analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-light">
+
+  <div class="container-fluid">
+    <div class="row">
+
+      <!-- Glassmorphic Admin Sidebar -->
+      <div class="col-lg-2 sidebar sticky-top">
+        <div class="text-center mb-4">
+          <i class="fa-solid fa-user-tie fs-1 text-success mb-2"></i>
+          <h5 class="fw-bold font-cairo mb-0 text-white">المدير العام</h5>
+          <span class="badge bg-success-subtle text-success font-cairo mt-1">الإدارة العليا</span>
+        </div>
+        
+        <a class="nav-tab active" data-target="dashboardSec"><i class="fa-solid fa-chart-line"></i>الإحصائيات والتقارير</a>
+        <a class="nav-tab" data-target="menuSec"><i class="fa-solid fa-utensils"></i>إدارة المنيو</a>
+        <a class="nav-tab" data-target="branchesSec"><i class="fa-solid fa-store"></i>الفروع والطاولات</a>
+        <a class="nav-tab" data-target="staffSec"><i class="fa-solid fa-users-gear"></i>إدارة الموظفين</a>
+        <a class="nav-tab" data-target="couponsSec"><i class="fa-solid fa-ticket"></i>كوبونات الخصم</a>
+        <a class="nav-tab" data-target="ordersSec"><i class="fa-solid fa-file-invoice-dollar"></i>سجل الطلبات</a>
+        <a class="nav-tab" data-target="feedbackSec"><i class="fa-solid fa-star-half-stroke"></i>تقييمات العملاء</a>
+        
+        <div class="mt-auto pt-4">
+          <a class="text-danger" onclick="logout()"><i class="fa-solid fa-arrow-right-from-bracket"></i>تسجيل الخروج</a>
+        </div>
+      </div>
+
+      <!-- Main Contents Area -->
+      <div class="col-lg-10 p-4">
+        
+        <!-- SECTION 1: DASHBOARD OVERVIEW -->
+        <div id="dashboardSec" class="admin-section">
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fw-bold font-cairo mb-0 text-dark"><i class="fa-solid fa-chart-line text-success me-2"></i>لوحة الإحصائيات والتقارير</h2>
+            <div id="liveClock" class="font-outfit text-muted fw-600">--:--:--</div>
+          </div>
+          
+          <!-- Dynamic KPI Widgets -->
+          <div class="row g-4 mb-4">
+            <div class="col-sm-6 col-lg-3">
+              <div class="card dashboard-card p-4 text-center">
+                <i class="fa-solid fa-sack-dollar text-success fs-2 mb-2"></i>
+                <h6 class="text-muted font-cairo">الربح الإجمالي (المكتمل)</h6>
+                <h2 class="fw-bold font-outfit text-dark" id="kpiSales">0 ج</h2>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <div class="card dashboard-card p-4 text-center">
+                <i class="fa-solid fa-bell-concierge text-warning fs-2 mb-2"></i>
+                <h6 class="text-muted font-cairo">الطلبات النشطة بالمطبخ</h6>
+                <h2 class="fw-bold font-outfit text-dark" id="kpiActiveOrders">0</h2>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <div class="card dashboard-card p-4 text-center">
+                <i class="fa-solid fa-star text-warning fs-2 mb-2"></i>
+                <h6 class="text-muted font-cairo">متوسط التقييم العام</h6>
+                <h2 class="fw-bold font-outfit text-dark" id="kpiRating">0 ★</h2>
+              </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+              <div class="card dashboard-card p-4 text-center">
+                <i class="fa-solid fa-burger text-primary fs-2 mb-2"></i>
+                <h6 class="text-muted font-cairo">أصناف المنيو الفعالة</h6>
+                <h2 class="fw-bold font-outfit text-dark" id="kpiTotalDishes">0</h2>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Charts Grid -->
+          <div class="row g-4 mb-4">
+            <div class="col-lg-6">
+              <div class="card dashboard-card p-4">
+                <h5 class="fw-bold font-cairo text-secondary mb-3"><i class="fa-solid fa-chart-pie me-2"></i>مبيعات الفروع الإجمالية</h5>
+                <div style="height: 300px; position: relative;">
+                  <canvas id="branchSalesChart"></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="card dashboard-card p-4">
+                <h5 class="fw-bold font-cairo text-secondary mb-3"><i class="fa-solid fa-chart-bar me-2"></i>توزيع الطلبات حسب تصنيف الوجبة</h5>
+                <div style="height: 300px; position: relative;">
+                  <canvas id="categorySalesChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: MENU MANAGEMENT -->
+        <div id="menuSec" class="admin-section d-none">
+          <h2 class="fw-bold font-cairo text-dark mb-4"><i class="fa-solid fa-utensils text-success me-2"></i>إدارة المنيو وقائمة المأكولات</h2>
+          
+          <div class="row g-4">
+            <!-- Add Item Form -->
+            <div class="col-lg-4">
+              <div class="card dashboard-card p-4">
+                <h5 class="fw-bold font-cairo text-success mb-3"><i class="fa-solid fa-plus-circle me-1"></i>إضافة صنف جديد</h5>
+                <form id="addMenuForm">
+                  <div class="mb-3">
+                    <label class="form-label small">اسم الوجبة</label>
+                    <input type="text" class="form-control" id="dishName" required placeholder="مثال: بيتزا مارجريتا">
+                  </div>
+                  <div class="row g-2 mb-3">
+                    <div class="col-6">
+                      <label class="form-label small">السعر (ج)</label>
+                      <input type="number" class="form-control font-outfit" id="dishPrice" required placeholder="150">
+                    </div>
+                    <div class="col-6">
+                      <label class="form-label small">القسم</label>
+                      <select class="form-select" id="dishCategory">
+                        <option value="main">وجبة رئيسية</option>
+                        <option value="family">وجبة عائلية</option>
+                        <option value="appetizer">مقبلات</option>
+                        <option value="dessert">حلويات</option>
+                        <option value="drinks">مشروبات</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label small">وصف الوجبة</label>
+                    <textarea class="form-control" id="dishDesc" rows="2" placeholder="وصف المكونات..."></textarea>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label small">رابط الصورة (او اختر نموذج)</label>
+                    <input type="url" class="form-control font-outfit text-lowercase" id="dishImage" placeholder="https://unsplash.com/...">
+                    <div class="d-flex flex-wrap gap-1 mt-2">
+                      <button type="button" class="btn btn-xs btn-outline-secondary p-1 small" onclick="setPresetImg('https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=600')">بيتزا</button>
+                      <button type="button" class="btn btn-xs btn-outline-secondary p-1 small" onclick="setPresetImg('https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=600')">برجر</button>
+                      <button type="button" class="btn btn-xs btn-outline-secondary p-1 small" onclick="setPresetImg('https://images.unsplash.com/photo-1578985545062-69928b1d9587?q=80&w=600')">كيك</button>
+                      <button type="button" class="btn btn-xs btn-outline-secondary p-1 small" onclick="setPresetImg('https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?q=80&w=600')">عصير</button>
+                    </div>
+                  </div>
+                  <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" id="dishVeg">
+                    <label class="form-check-label font-cairo">وجبة نباتية 🌱</label>
+                  </div>
+                  <div class="form-check form-switch mb-4">
+                    <input class="form-check-input" type="checkbox" id="dishBest" checked>
+                    <label class="form-check-label font-cairo">وجبة الأكثر طلباً/مميزة ⭐</label>
+                  </div>
+                  <button class="btn btn-main w-100 py-2" type="submit">حفظ وإضافة للمنيو</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Menu Table -->
+            <div class="col-lg-8">
+              <div class="card dashboard-card p-4">
+                <h5 class="fw-bold font-cairo text-secondary mb-3">قائمة الأصناف الحالية</h5>
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                  <table class="table table-hover align-middle">
+                    <thead class="table-dark">
+                      <tr>
+                        <th>الصورة</th>
+                        <th>اسم الوجبة</th>
+                        <th>السعر</th>
+                        <th>القسم</th>
+                        <th>الميزات</th>
+                        <th class="text-center">إجراءات</th>
+                      </tr>
+                    </thead>
+                    <tbody id="menuTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 3: BRANCHES & TABLES -->
+        <div id="branchesSec" class="admin-section d-none">
+          <h2 class="fw-bold font-cairo text-dark mb-4"><i class="fa-solid fa-store text-success me-2"></i>إدارة الفروع وحالة الطاولات</h2>
+          
+          <div class="row g-4">
+            <!-- Add Branch Form -->
+            <div class="col-lg-4">
+              <div class="card dashboard-card p-4">
+                <h5 class="fw-bold font-cairo text-success mb-3"><i class="fa-solid fa-square-plus me-1"></i>إضافة فرع جديد</h5>
+                <form id="addBranchForm">
+                  <div class="mb-3">
+                    <label class="form-label small">اسم الفرع بالتفصيل</label>
+                    <input type="text" class="form-control" id="brName" required placeholder="مثال: فرع الإسكندرية (سموحة)">
+                  </div>
+                  <div class="mb-4">
+                    <label class="form-label small">إجمالي عدد الطاولات بالصالة</label>
+                    <input type="number" class="form-control font-outfit" id="brTables" required placeholder="15">
+                  </div>
+                  <button class="btn btn-main w-100 py-2" type="submit">إضافة الفرع</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Branch Grid -->
+            <div class="col-lg-8">
+              <div class="card dashboard-card p-4">
+                <h5 class="fw-bold font-cairo text-secondary mb-3">الفروع الفعالة ومعدلات الإشغال</h5>
+                <div id="branchesContainer"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: STAFF CONFIG -->
+        <div id="staffSec" class="admin-section d-none">
+          <h2 class="fw-bold font-cairo text-dark mb-4"><i class="fa-solid fa-users-gear text-success me-2"></i>إدارة موظفي المطعم</h2>
+          
+          <div class="row g-4">
+            <!-- Add Staff Form -->
+            <div class="col-lg-4">
+              <div class="card dashboard-card p-4">
+                <h5 class="fw-bold font-cairo text-success mb-3"><i class="fa-solid fa-user-plus me-1"></i>توظيف عضو جديد</h5>
+                <form id="addStaffForm">
+                  <div class="mb-3">
+                    <label class="form-label small">الاسم الكامل</label>
+                    <input type="text" class="form-control" id="staffName" required placeholder="مثال: كريم حامد">
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label small">البريد الإلكتروني</label>
+                    <input type="email" class="form-control font-outfit text-lowercase" id="staffEmail" required placeholder="username@restaurant.com">
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label small">كلمة المرور الافتراضية</label>
+                    <input type="password" class="form-control font-outfit" id="staffPass" required placeholder="123456">
+                  </div>
+                  <div class="mb-4">
+                    <label class="form-label small">الدور الوظيفي</label>
+                    <select class="form-select" id="staffRole">
+                      <option value="kitchen">شيف بالمطبخ (Kitchen)</option>
+                      <option value="admin">مدير فرعي (Admin)</option>
+                    </select>
+                  </div>
+                  <button class="btn btn-main w-100 py-2" type="submit">إتمام تسجيل الموظف</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Staff table -->
+            <div class="col-lg-8">
+              <div class="card dashboard-card p-4">
+                <h5 class="fw-bold font-cairo text-secondary mb-3">حسابات الموظفين الحالية</h5>
+                <div class="table-responsive">
+                  <table class="table align-middle">
+                    <thead class="table-dark">
+                      <tr>
+                        <th>الاسم</th>
+                        <th>البريد الإلكتروني</th>
+                        <th>الدور الوظيفي</th>
+                        <th class="text-center">إجراءات</th>
+                      </tr>
+                    </thead>
+                    <tbody id="staffTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 5: PROMO COUPONS -->
+        <div id="couponsSec" class="admin-section d-none">
+          <h2 class="fw-bold font-cairo text-dark mb-4"><i class="fa-solid fa-ticket text-success me-2"></i>إدارة كوبونات خصم العملاء</h2>
+          
+          <div class="row g-4">
+            <!-- Add Coupon Form -->
+            <div class="col-lg-4">
+              <div class="card dashboard-card p-4">
+                <h5 class="fw-bold font-cairo text-success mb-3"><i class="fa-solid fa-ticket me-1"></i>إنشاء كود خصم</h5>
+                <form id="addCouponForm">
+                  <div class="mb-3">
+                    <label class="form-label small">رمز الكوبون (Code)</label>
+                    <input type="text" class="form-control text-uppercase font-outfit" id="cpCode" required placeholder="EATGOOD15">
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label small">نسبة الخصم (%)</label>
+                    <input type="number" class="form-control font-outfit" id="cpDiscount" min="1" max="100" required placeholder="15">
+                  </div>
+                  <div class="mb-4">
+                    <label class="form-label small">الوصف التوضيحي للخصم</label>
+                    <input type="text" class="form-control" id="cpDesc" placeholder="مثال: خصم 15% بمناسبة الافتتاح">
+                  </div>
+                  <button class="btn btn-main w-100 py-2" type="submit">تفعيل الكود</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Coupons table -->
+            <div class="col-lg-8">
+              <div class="card dashboard-card p-4">
+                <h5 class="fw-bold font-cairo text-secondary mb-3">أكواد الخصم النشطة</h5>
+                <div class="table-responsive">
+                  <table class="table align-middle">
+                    <thead class="table-dark">
+                      <tr>
+                        <th>الكود</th>
+                        <th>نسبة الخصم</th>
+                        <th>الوصف والتوضيح</th>
+                        <th class="text-center">إجراءات</th>
+                      </tr>
+                    </thead>
+                    <tbody id="couponsTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 6: ORDERS HISTORICAL LOG -->
+        <div id="ordersSec" class="admin-section d-none">
+          <div class="d-flex justify-content-between flex-wrap gap-2 align-items-center mb-4">
+            <h2 class="fw-bold font-cairo text-dark mb-0"><i class="fa-solid fa-file-invoice-dollar text-success me-2"></i>سجل الطلبات الكلي</h2>
+            <div class="d-flex gap-2">
+              <input class="form-control w-auto" id="orderSearch" placeholder="ابحث برقم الطلب او العميل">
+              <select class="form-select w-auto" id="orderStatusFilter">
+                <option value="all">كل الحالات</option>
+                <option value="pending">جديد قيد الانتظار</option>
+                <option value="preparing">قيد التحضير</option>
+                <option value="delivered">مكتمل ومستلم</option>
+                <option value="cancelled">ملغي</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card dashboard-card p-4">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle">
+                <thead class="table-dark">
+                  <tr>
+                    <th>رقم الطلب</th>
+                    <th>العميل</th>
+                    <th>الفرع</th>
+                    <th>نوع التوصيل</th>
+                    <th>الوجبات المطلوبة</th>
+                    <th>التكلفة الإجمالية</th>
+                    <th>حالة الطلب</th>
+                  </tr>
+                </thead>
+                <tbody id="ordersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 7: FEEDBACK LOG -->
+        <div id="feedbackSec" class="admin-section d-none">
+          <h2 class="fw-bold font-cairo text-dark mb-4"><i class="fa-solid fa-star-half-stroke text-success me-2"></i>تعليقات وتقييمات العملاء</h2>
+          
+          <div class="card dashboard-card p-4">
+            <h5 class="fw-bold font-cairo text-secondary mb-3">التعليقات الواردة لحظياً</h5>
+            <div class="table-responsive">
+              <table class="table align-middle">
+                <thead class="table-dark">
+                  <tr>
+                    <th>تاريخ التقييم</th>
+                    <th>اسم العميل</th>
+                    <th>التقييم بالنجوم</th>
+                    <th>التعليق</th>
+                  </tr>
+                </thead>
+                <tbody id="feedbackTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer"></div>
+
+  <!-- Edit Price Modal -->
+  <div class="modal fade" id="editPriceModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title font-cairo fw-bold text-success">تعديل سعر الوجبة</h5>
+          <button class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="editDishId">
+          <div class="mb-3">
+            <label class="form-label font-cairo small">السعر الجديد (ج)</label>
+            <input type="number" class="form-control font-outfit" id="editDishPrice">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-main font-cairo" id="savePriceBtn">حفظ السعر الجديد</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/state.js"></script>
+  <script src="../js/ui.js"></script>
+
+  <script>
+    protect('admin');
+
+    // Chart.js references for dynamic updating
+    let branchChartInstance = null;
+    let categoryChartInstance = null;
+
+    // Admin clock
+    setInterval(() => {
+      document.getElementById('liveClock').innerText = new Date().toLocaleTimeString('ar-EG');
+    }, 1000);
+
+    // Sidebar navigation tabs logic
+    document.querySelectorAll('.nav-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        document.querySelectorAll('.admin-section').forEach(sec => sec.classList.add('d-none'));
+        const target = tab.getAttribute('data-target');
+        document.getElementById(target).classList.remove('d-none');
+        
+        // Re-calculate statistics if returning to dashboard tab
+        if(target === 'dashboardSec') {
+          updateDashboard();
+        }
+      });
+    });
+
+    // Preset food images loader
+    window.setPresetImg = (url) => {
+      document.getElementById('dishImage').value = url;
+    };
+
+    // Calculate dynamic stats
+    function updateDashboard() {
+      // 1. Total Completed Sales
+      const completedOrders = Store.orders.filter(o => o.status === 'delivered');
+      const totalSales = completedOrders.reduce((sum, o) => sum + o.total, 0);
+      document.getElementById('kpiSales').innerText = `${totalSales.toLocaleString('ar-EG')} ج`;
+
+      // 2. Kitchen Active orders
+      const activeCount = Store.orders.filter(o => ['pending', 'preparing', 'delivery', 'ready'].includes(o.status)).length;
+      document.getElementById('kpiActiveOrders').innerText = activeCount;
+
+      // 3. Average Rating
+      if (Store.feedbacks.length > 0) {
+        const avg = Store.feedbacks.reduce((sum, f) => sum + f.rating, 0) / Store.feedbacks.length;
+        document.getElementById('kpiRating').innerText = `${avg.toFixed(1)} ★`;
+      } else {
+        document.getElementById('kpiRating').innerText = '0 ★';
+      }
+
+      // 4. Menu active count
+      document.getElementById('kpiTotalDishes').innerText = Store.menu.length;
+
+      // Render charts
+      renderCharts();
+    }
+
+    // Chart.js controllers
+    function renderCharts() {
+      // A. Branch sales calculation
+      const branchSales = {};
+      Store.branches.forEach(b => { branchSales[b.name] = 0; });
+      Store.orders.filter(o => o.status === 'delivered').forEach(order => {
+        if(branchSales[order.branch] !== undefined) {
+          branchSales[order.branch] += order.total;
+        } else {
+          branchSales[order.branch] = order.total;
+        }
+      });
+
+      const branchLabels = Object.keys(branchSales);
+      const branchValues = Object.values(branchSales);
+
+      // B. Category sales calculation (based on dishes counts ordered)
+      const categorySales = { main: 0, family: 0, appetizer: 0, dessert: 0, drinks: 0 };
+      const categoryTranslations = {
+        main: 'وجبة رئيسية',
+        family: 'وجبة عائلية',
+        appetizer: 'مقبلات',
+        dessert: 'حلويات',
+        drinks: 'مشروبات'
+      };
+
+      Store.orders.forEach(order => {
+        if(order.details) {
+          order.details.forEach(item => {
+            const menuRef = Store.menu.find(m => m.name === item.name);
+            if(menuRef && categorySales[menuRef.category] !== undefined) {
+              categorySales[menuRef.category] += item.count;
+            }
+          });
+        }
+      });
+
+      const catLabels = Object.keys(categorySales).map(key => categoryTranslations[key]);
+      const catValues = Object.values(categorySales);
+
+      // Render/Update Branch Sales Chart
+      const ctxBranch = document.getElementById('branchSalesChart').getContext('2d');
+      if (branchChartInstance) branchChartInstance.destroy();
+      branchChartInstance = new Chart(ctxBranch, {
+        type: 'pie',
+        data: {
+          labels: branchLabels,
+          datasets: [{
+            data: branchValues,
+            backgroundColor: ['#10b981', '#0f172a', '#f59e0b', '#3b82f6', '#ec4899']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false
+        }
+      });
+
+      // Render/Update Category Sales Chart
+      const ctxCategory = document.getElementById('categorySalesChart').getContext('2d');
+      if (categoryChartInstance) categoryChartInstance.destroy();
+      categoryChartInstance = new Chart(ctxCategory, {
+        type: 'bar',
+        data: {
+          labels: catLabels,
+          datasets: [{
+            label: 'عدد الوجبات المطلوبة',
+            data: catValues,
+            backgroundColor: '#059669',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+    }
+
+    // SECTION 2: MENU RENDER
+    function renderMenu() {
+      const tbody = document.getElementById('menuTableBody');
+      tbody.innerHTML = '';
+
+      const categoryTranslations = {
+        main: 'وجبة رئيسية',
+        family: 'عائلية',
+        appetizer: 'مقبلات',
+        dessert: 'حلويات',
+        drinks: 'مشروبات'
+      };
+
+      Store.menu.forEach(item => {
+        tbody.innerHTML += `
+          <tr id="menu-row-${item.id}">
+            <td>
+              <img src="${item.image || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=80'}" class="rounded-3 shadow-sm" style="width: 50px; height: 50px; object-fit: cover;">
+            </td>
+            <td class="fw-bold font-cairo">${item.name}</td>
+            <td class="font-outfit fw-bold">${item.price} ج</td>
+            <td class="font-cairo"><span class="badge bg-secondary-subtle text-secondary-emphasis">${categoryTranslations[item.category] || item.category}</span></td>
+            <td>
+              ${item.best ? '<span class="badge bg-warning text-dark font-cairo me-1">مميز ⭐</span>' : ''}
+              ${item.veg ? '<span class="badge bg-success font-cairo">نباتي 🌱</span>' : ''}
+            </td>
+            <td class="text-center">
+              <button class="btn btn-outline-success btn-sm me-1" onclick="openEditPrice(${item.id}, ${item.price})">
+                <i class="fa-solid fa-edit"></i> تعديل
+              </button>
+              <button class="btn btn-outline-danger btn-sm" onclick="removeMenuItem(${item.id})">
+                <i class="fa-solid fa-trash"></i> حذف
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    // Open edit price modal
+    window.openEditPrice = (id, currentPrice) => {
+      document.getElementById('editDishId').value = id;
+      document.getElementById('editDishPrice').value = currentPrice;
+      new bootstrap.Modal(document.getElementById('editPriceModal')).show();
+    };
+
+    // Save Price change
+    document.getElementById('savePriceBtn').onclick = () => {
+      const id = parseInt(document.getElementById('editDishId').value);
+      const newPrice = parseFloat(document.getElementById('editDishPrice').value);
+      
+      const item = Store.menu.find(m => m.id === id);
+      if (item && newPrice > 0) {
+        item.price = newPrice;
+        saveState();
+        renderMenu();
+        updateDashboard();
+        toast('تم تعديل سعر الوجبة بنجاح', 'success');
+        bootstrap.Modal.getInstance(document.getElementById('editPriceModal')).hide();
+      } else {
+        toast('سعر غير صالح', 'danger');
+      }
+    };
+
+    // Add MenuItem submission
+    document.getElementById('addMenuForm').onsubmit = (e) => {
+      e.preventDefault();
+      
+      const name = document.getElementById('dishName').value.trim();
+      const price = parseFloat(document.getElementById('dishPrice').value);
+      const category = document.getElementById('dishCategory').value;
+      const desc = document.getElementById('dishDesc').value.trim();
+      const image = document.getElementById('dishImage').value.trim() || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=600';
+      const veg = document.getElementById('dishVeg').checked;
+      const best = document.getElementById('dishBest').checked;
+
+      Store.menu.push({
+        id: Date.now(),
+        name,
+        price,
+        category,
+        rating: 5.0,
+        veg,
+        best,
+        image,
+        description: desc
+      });
+
+      saveState();
+      renderMenu();
+      updateDashboard();
+      toast('تم إضافة الصنف الجديد بنجاح', 'success');
+      document.getElementById('addMenuForm').reset();
+    };
+
+    // Remove item from menu
+    window.removeMenuItem = (id) => {
+      if (confirm('هل أنت متأكد من حذف هذه الوجبة نهائياً؟')) {
+        Store.menu = Store.menu.filter(item => item.id !== id);
+        saveState();
+        renderMenu();
+        updateDashboard();
+        toast('تم إزالة الوجبة من المنيو', 'warning');
+      }
+    };
+
+    // SECTION 3: BRANCHES RENDER
+    function renderBranches() {
+      const container = document.getElementById('branchesContainer');
+      container.innerHTML = '';
+
+      Store.branches.forEach(branch => {
+        // Calculate dynamic busy tables status based on current active order count for this branch
+        const activeOrdersCount = Store.orders.filter(o => o.branch === branch.name && ['pending', 'preparing', 'ready'].includes(o.status)).length;
+        const occupied = Math.min(branch.tables, activeOrdersCount + 3); // realistic simulated load
+
+        const percent = Math.round((occupied / branch.tables) * 100);
+        let progressBg = 'bg-success';
+        if (percent > 50 && percent <= 80) progressBg = 'bg-warning';
+        if (percent > 80) progressBg = 'bg-danger';
+
+        container.innerHTML += `
+          <div class="border rounded p-4 mb-3 bg-white shadow-sm">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h5 class="fw-bold font-cairo mb-0 text-success">${branch.name}</h5>
+              <span class="badge bg-dark font-outfit fs-6">${occupied} / ${branch.tables} طاولات شاغرة</span>
+            </div>
+            
+            <div class="progress mb-2" style="height: 12px; border-radius:10px;">
+              <div class="progress-bar ${progressBg}" style="width: ${percent}%;"></div>
+            </div>
+            <div class="d-flex justify-content-between small text-muted font-cairo">
+              <span>نسبة الإشغال: ${percent}%</span>
+              <span>طاولات الصالة الإجمالية: ${branch.tables}</span>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    // Add branch submission
+    document.getElementById('addBranchForm').onsubmit = (e) => {
+      e.preventDefault();
+      
+      const name = document.getElementById('brName').value.trim();
+      const tables = parseInt(document.getElementById('brTables').value);
+
+      Store.branches.push({
+        id: Date.now(),
+        name,
+        tables,
+        busy: 0
+      });
+
+      saveState();
+      renderBranches();
+      toast('تم إضافة الفرع الجديد بنجاح', 'success');
+      document.getElementById('addBranchForm').reset();
+    };
+
+    // SECTION 4: STAFF MANAGER RENDER
+    function renderStaff() {
+      const tbody = document.getElementById('staffTableBody');
+      tbody.innerHTML = '';
+
+      Store.users.forEach(user => {
+        const isSelf = user.email === 'admin@restaurant.com'; // protect seed admin
+        tbody.innerHTML += `
+          <tr>
+            <td class="font-cairo fw-bold">${user.name}</td>
+            <td class="font-outfit">${user.email}</td>
+            <td class="font-cairo"><span class="badge ${user.role === 'admin' ? 'bg-danger' : 'bg-primary'}">${user.role === 'admin' ? 'مدير فرعي / عام' : 'شيف المطبخ'}</span></td>
+            <td class="text-center">
+              <button class="btn btn-outline-danger btn-sm" onclick="removeStaffUser(${user.id})" ${isSelf ? 'disabled' : ''}>
+                <i class="fa-solid fa-user-minus"></i> فصل / حذف
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    // Add staff submission
+    document.getElementById('addStaffForm').onsubmit = (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById('staffName').value.trim();
+      const email = document.getElementById('staffEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('staffPass').value;
+      const role = document.getElementById('staffRole').value;
+
+      // Check if email already used
+      if (Store.users.some(u => u.email === email)) {
+        toast('هذا البريد الإلكتروني مسجل لموظف آخر بالفعل!', 'danger');
+        return;
+      }
+
+      Store.users.push({
+        id: Date.now(),
+        name,
+        email,
+        password: pass,
+        role
+      });
+
+      saveState();
+      renderStaff();
+      toast('تم تسجيل الموظف الجديد بنجاح بنظام الصلاحيات', 'success');
+      document.getElementById('addStaffForm').reset();
+    };
+
+    // Remove staff user
+    window.removeStaffUser = (id) => {
+      if (confirm('هل أنت متأكد من إلغاء حساب هذا الموظف نهائياً؟')) {
+        Store.users = Store.users.filter(u => u.id !== id);
+        saveState();
+        renderStaff();
+        toast('تم إلغاء حساب الموظف', 'warning');
+      }
+    };
+
+    // SECTION 5: COUPONS RENDER
+    function renderCoupons() {
+      const tbody = document.getElementById('couponsTableBody');
+      tbody.innerHTML = '';
+
+      Store.coupons.forEach(coupon => {
+        tbody.innerHTML += `
+          <tr>
+            <td class="font-outfit fw-bold text-success">${coupon.code}</td>
+            <td class="font-outfit fw-bold">${coupon.discount}%</td>
+            <td class="font-cairo text-muted">${coupon.description || 'خصم نسبة مئوية'}</td>
+            <td class="text-center">
+              <button class="btn btn-outline-danger btn-sm" onclick="removeCouponCode('${coupon.code}')">
+                <i class="fa-solid fa-trash"></i> حذف الكود
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    // Add coupon submission
+    document.getElementById('addCouponForm').onsubmit = (e) => {
+      e.preventDefault();
+
+      const code = document.getElementById('cpCode').value.trim().toUpperCase();
+      const discount = parseInt(document.getElementById('cpDiscount').value);
+      const desc = document.getElementById('cpDesc').value.trim();
+
+      // Check if code exists
+      if(Store.coupons.some(c => c.code === code)) {
+        toast('رمز كوبون الخصم مكرر ومسجل بالفعل!', 'danger');
+        return;
+      }
+
+      Store.coupons.push({
+        code,
+        discount,
+        description: desc
+      });
+
+      saveState();
+      renderCoupons();
+      toast('تم إنشاء وتفعيل كود الخصم الجديد بنجاح', 'success');
+      document.getElementById('addCouponForm').reset();
+    };
+
+    // Remove coupon
+    window.removeCouponCode = (code) => {
+      if (confirm(`هل أنت متأكد من تعطيل وحذف كود الخصم ${code}؟`)) {
+        Store.coupons = Store.coupons.filter(c => c.code !== code);
+        saveState();
+        renderCoupons();
+        toast('تم حذف كوبون الخصم', 'warning');
+      }
+    };
+
+    // SECTION 6: ORDERS HISTORICAL LOGGER RENDER
+    function renderHistoricalOrders() {
+      const tbody = document.getElementById('ordersTableBody');
+      tbody.innerHTML = '';
+
+      const query = document.getElementById('orderSearch').value.toLowerCase().trim();
+      const statusFilter = document.getElementById('orderStatusFilter').value;
+
+      let filtered = [...Store.orders];
+
+      // Sort newest first
+      filtered.sort((a, b) => b.time - a.time);
+
+      // Apply Search filter (by ID or Customer Name)
+      if (query) {
+        filtered = filtered.filter(o => o.id.toString().includes(query) || o.customer.toLowerCase().includes(query));
+      }
+
+      // Apply Status filter
+      if (statusFilter !== 'all') {
+        filtered = filtered.filter(o => o.status === statusFilter);
+      }
+
+      const statusBadges = {
+        pending: 'bg-secondary-subtle text-secondary-emphasis',
+        preparing: 'bg-warning-subtle text-warning-emphasis',
+        delivery: 'bg-primary-subtle text-primary-emphasis',
+        ready: 'bg-info-subtle text-info-emphasis',
+        delivered: 'bg-success-subtle text-success-emphasis',
+        cancelled: 'bg-danger-subtle text-danger-emphasis'
+      };
+
+      const statusNames = {
+        pending: 'جديد بالانتظار',
+        preparing: 'قيد التحضير',
+        delivery: 'خارج للتوصيل',
+        ready: 'جاهز للاستلام',
+        delivered: 'مكتمل ومستلم',
+        cancelled: 'ملغي / مرفوض'
+      };
+
+      const typeTranslations = {
+        Delivery: 'توصيل 🛵',
+        Pickup: 'استلام 🛍️',
+        Hall: 'بالصالة 🍽️'
+      };
+
+      filtered.forEach(order => {
+        tbody.innerHTML += `
+          <tr>
+            <td class="font-outfit fw-bold">#${order.id}</td>
+            <td class="font-cairo">${order.customer}</td>
+            <td class="font-cairo">${order.branch}</td>
+            <td class="font-cairo small">${typeTranslations[order.type] || order.type}</td>
+            <td class="font-cairo small text-muted">${order.items.join(', ')}</td>
+            <td class="font-outfit fw-bold text-success">${order.total} ج</td>
+            <td class="font-cairo"><span class="badge ${statusBadges[order.status] || 'bg-light'}">${statusNames[order.status] || order.status}</span></td>
+          </tr>
+        `;
+      });
+    }
+
+    // Bind orders filter events
+    document.getElementById('orderSearch').addEventListener('input', renderHistoricalOrders);
+    document.getElementById('orderStatusFilter').onchange = renderHistoricalOrders;
+
+    // SECTION 7: CUSTOMER FEEDBACKS RENDER
+    function renderFeedback() {
+      const tbody = document.getElementById('feedbackTableBody');
+      tbody.innerHTML = '';
+
+      // Sort newest reviews first
+      const sorted = [...Store.feedbacks].sort((a, b) => b.time - a.time);
+
+      sorted.forEach(f => {
+        const date = new Date(f.time);
+        const dateText = date.toLocaleTimeString('ar-EG', {hour:'2-digit', minute:'2-digit'}) + ' - ' + date.toLocaleDateString('ar-EG');
+        
+        let starsHtml = '';
+        for (let i = 0; i < 5; i++) {
+          starsHtml += i < f.rating ? '<i class="fa-solid fa-star text-warning"></i>' : '<i class="fa-regular fa-star text-secondary"></i>';
+        }
+
+        tbody.innerHTML += `
+          <tr>
+            <td class="font-outfit small text-muted">${dateText}</td>
+            <td class="font-cairo fw-bold">${f.customer}</td>
+            <td>${starsHtml}</td>
+            <td class="font-cairo text-dark">${f.comment}</td>
+          </tr>
+        `;
+      });
+    }
+
+    // Real-time synchronization storage event listener
+    window.addEventListener('store-updated', () => {
+      updateDashboard();
+      renderMenu();
+      renderBranches();
+      renderStaff();
+      renderCoupons();
+      renderHistoricalOrders();
+      renderFeedback();
+    });
+
+    // Page initialization
+    updateDashboard();
+    renderMenu();
+    renderBranches();
+    renderStaff();
+    renderCoupons();
+    renderHistoricalOrders();
+    renderFeedback();
+  </script>
+</body>
+</html>

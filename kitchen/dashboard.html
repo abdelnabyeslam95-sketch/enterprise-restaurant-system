@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة المطبخ والتحضير | نظام المطاعم</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* Custom stopwatch flashing animations */
+    @keyframes flash-red {
+      0% { background-color: #fee2e2; }
+      100% { background-color: #fca5a5; }
+    }
+    .timer-red-flash {
+      animation: flash-red 0.8s infinite alternate;
+      color: #991b1b !important;
+    }
+  </style>
+</head>
+<body class="bg-light">
+
+  <!-- Kitchen Navbar -->
+  <nav class="navbar navbar-expand-lg bg-dark navbar-dark shadow sticky-top py-3">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand fw-bold text-success d-flex align-items-center gap-2" href="#">
+        <i class="fa-solid fa-fire-burner fs-4"></i>
+        <span class="font-cairo">شاشة المطبخ والتحضير اللحظية</span>
+      </a>
+
+      <!-- Controls -->
+      <div class="d-flex align-items-center gap-3 ms-auto">
+        <!-- Filter orders by branch -->
+        <div class="d-flex align-items-center gap-2">
+          <label class="text-white-50 small mb-0 font-cairo">مطبخ الفرع:</label>
+          <select class="form-select form-select-sm border-0" id="kitchenBranchFilter" style="min-width: 180px;">
+            <option value="all">كل الفروع</option>
+            <!-- Rendered dynamically -->
+          </select>
+        </div>
+
+        <button class="btn btn-outline-light btn-sm font-cairo px-3" onclick="logout()">
+          <i class="fa-solid fa-arrow-right-from-bracket me-1"></i>تسجيل الخروج
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Kanban Area -->
+  <div class="container-fluid py-4 px-4">
+    <div class="row g-4">
+      
+      <!-- Pending Orders Column -->
+      <div class="col-lg-4">
+        <div class="kanban-column border-0 shadow-sm" style="background-color: #f8fafc; border-top: 5px solid #64748b !important;">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold font-cairo text-secondary mb-0"><i class="fa-solid fa-receipt me-2"></i>طلبات جديدة</h4>
+            <span class="badge bg-secondary font-outfit fs-6 px-3" id="countPending">0</span>
+          </div>
+          <div id="pending" class="pe-1" style="max-height: 70vh; overflow-y: auto;">
+            <!-- Generated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Preparing Orders Column -->
+      <div class="col-lg-4">
+        <div class="kanban-column border-0 shadow-sm" style="background-color: #fcfdf9; border-top: 5px solid #f59e0b !important;">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold font-cairo text-warning mb-0"><i class="fa-solid fa-spinner fa-spin me-2"></i>قيد التحضير</h4>
+            <span class="badge bg-warning text-dark font-outfit fs-6 px-3" id="countPreparing">0</span>
+          </div>
+          <div id="preparing" class="pe-1" style="max-height: 70vh; overflow-y: auto;">
+            <!-- Generated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Ready Orders Column -->
+      <div class="col-lg-4">
+        <div class="kanban-column border-0 shadow-sm" style="background-color: #f0fdf4; border-top: 5px solid #10b981 !important;">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold font-cairo text-success mb-0"><i class="fa-solid fa-circle-check me-2"></i>جاهز للتوصيل</h4>
+            <span class="badge bg-success font-outfit fs-6 px-3" id="countReady">0</span>
+          </div>
+          <div id="delivery" class="pe-1" style="max-height: 70vh; overflow-y: auto;">
+            <!-- Generated dynamically -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer"></div>
+
+  <script src="../js/state.js"></script>
+  <script src="../js/ui.js"></script>
+
+  <script>
+    protect('kitchen');
+
+    const branchFilter = document.getElementById('kitchenBranchFilter');
+    let previousOrdersCount = Store.orders.length;
+
+    // Load branches inside select filter
+    function initFilters() {
+      Store.branches.forEach(b => {
+        branchFilter.innerHTML += `<option value="${b.name}">${b.name}</option>`;
+      });
+      
+      // Save last selected filter
+      if (localStorage.getItem('kitchenBranchChoice')) {
+        branchFilter.value = localStorage.getItem('kitchenBranchChoice');
+      }
+      
+      branchFilter.onchange = () => {
+        localStorage.setItem('kitchenBranchChoice', branchFilter.value);
+        renderOrders();
+      };
+    }
+
+    // Dynamic Stopwatch renderer helper
+    function getElapsedTimeText(timestamp) {
+      const diffMs = Date.now() - timestamp;
+      const diffSecs = Math.floor(diffMs / 1000);
+      const minutes = Math.floor(diffSecs / 60);
+      const seconds = diffSecs % 60;
+      
+      const formattedMin = minutes.toString().padStart(2, '0');
+      const formattedSec = seconds.toString().padStart(2, '0');
+      
+      return {
+        text: `${formattedMin}:${formattedSec}`,
+        minutes: minutes
+      };
+    }
+
+    // Render orders by columns
+    function renderOrders() {
+      const selectedBranch = branchFilter.value;
+      
+      // Filter list based on selected branch
+      let list = [...Store.orders];
+      if (selectedBranch !== 'all') {
+        list = list.filter(o => o.branch === selectedBranch);
+      }
+
+      // Filter only active orders
+      const pendingList = list.filter(o => o.status === 'pending');
+      const preparingList = list.filter(o => o.status === 'preparing');
+      const readyList = list.filter(o => o.status === 'delivery' || o.status === 'ready');
+
+      // Update counters
+      document.getElementById('countPending').innerText = pendingList.length;
+      document.getElementById('countPreparing').innerText = preparingList.length;
+      document.getElementById('countReady').innerText = readyList.length;
+
+      // Reset HTML
+      document.getElementById('pending').innerHTML = '';
+      document.getElementById('preparing').innerHTML = '';
+      document.getElementById('delivery').innerHTML = '';
+
+      // Render Pending
+      pendingList.forEach(order => {
+        document.getElementById('pending').innerHTML += createOrderCardHtml(order, 'pending');
+      });
+
+      // Render Preparing
+      preparingList.forEach(order => {
+        document.getElementById('preparing').innerHTML += createOrderCardHtml(order, 'preparing');
+      });
+
+      // Render Ready
+      readyList.forEach(order => {
+        document.getElementById('delivery').innerHTML += createOrderCardHtml(order, 'ready');
+      });
+    }
+
+    // Order Card HTML compiler
+    function createOrderCardHtml(order, column) {
+      // Calculate elapsed stopwatch metrics
+      const timeData = getElapsedTimeText(order.time);
+      let timerClass = 'green';
+      if (timeData.minutes >= 5 && timeData.minutes < 10) {
+        timerClass = 'orange';
+      } else if (timeData.minutes >= 10) {
+        timerClass = 'timer-red-flash red';
+      }
+
+      // Translate delivery types
+      const typeTranslations = {
+        Delivery: 'توصيل للمنزل 🛵',
+        Pickup: 'استلام من الفرع 🛍️',
+        Hall: `طلب بالصالة (طاولة ${order.tableNo}) 🍽️`
+      };
+      
+      // Items listing compilation
+      let itemsListHtml = '';
+      if (order.details && order.details.length > 0) {
+        order.details.forEach(item => {
+          const extras = item.extras.length > 0 ? ` + الإضافات: ${item.extras.join(', ')}` : '';
+          const config = `${item.size === 'Small' ? 'صغير' : item.size === 'Medium' ? 'وسط' : 'كبير'}${extras}`;
+          itemsListHtml += `<div class="font-cairo mb-1" style="font-size:0.95rem;">• <strong>${item.name}</strong> <span class="text-success font-outfit font-weight-bold">x${item.count}</span> <span class="text-muted small">(${config})</span></div>`;
+        });
+      } else {
+        // Fallback
+        order.items.forEach(itemName => {
+          itemsListHtml += `<div class="font-cairo small mb-1">• ${itemName}</div>`;
+        });
+      }
+
+      // Custom remarks
+      const noteHtml = order.details && order.details.some(d => d.note) 
+        ? `<div class="mt-2 p-2 bg-warning-subtle text-warning-emphasis rounded small font-cairo"><i class="fa fa-exclamation-triangle me-1"></i><strong>ملاحظة:</strong> ${order.details.find(d => d.note).note}</div>` 
+        : '';
+
+      // Controls button creation
+      let actionBtn = '';
+      let cancelBtn = '';
+      if (column === 'pending') {
+        actionBtn = `<button class="btn btn-warning btn-sm font-cairo w-100 py-2 fw-bold" onclick="moveOrder(${order.id}, 'preparing')"><i class="fa-solid fa-fire me-1"></i>بدء التحضير</button>`;
+        cancelBtn = `<button class="btn btn-outline-danger btn-sm mt-2 w-100 py-1" onclick="cancelOrder(${order.id})" title="إلغاء الطلب"><i class="fa-solid fa-circle-xmark me-1"></i>رفض وإلغاء</button>`;
+      } else if (column === 'preparing') {
+        actionBtn = `<button class="btn btn-success btn-sm font-cairo w-100 py-2 fw-bold" onclick="moveOrder(${order.id}, 'ready')"><i class="fa-solid fa-circle-check me-1"></i>جاهز للتسليم</button>`;
+      } else if (column === 'ready') {
+        actionBtn = `<button class="btn btn-dark btn-sm font-cairo w-100 py-2 fw-bold" onclick="moveOrder(${order.id}, 'delivered')"><i class="fa-solid fa-clipboard-check me-1"></i>تأكيد التسليم للعميل</button>`;
+      }
+
+      return `
+        <div class="order-card p-3 shadow-sm bg-white" id="card-${order.id}">
+          <!-- Dynamic stopwatch -->
+          <span class="timer-pill ${timerClass} font-outfit" data-time="${order.time}">${timeData.text}</span>
+          
+          <div class="mb-2">
+            <span class="fw-bold font-outfit" style="font-size:1.1rem;">#${order.id}</span>
+            <div class="font-cairo fw-bold text-success small mt-1">${typeTranslations[order.type] || order.type}</div>
+          </div>
+
+          <div class="my-2 border-top pt-2">
+            <span class="text-muted small font-cairo">العميل:</span> <strong class="font-cairo text-dark">${order.customer}</strong>
+            ${order.phone ? `<br><span class="text-muted small font-cairo">الجوال:</span> <span class="font-outfit text-dark small">${order.phone}</span>` : ''}
+            <div class="text-muted small font-cairo mt-1"><i class="fa-solid fa-location-dot me-1"></i>الفرع: ${order.branch}</div>
+          </div>
+
+          <div class="my-3 border-top pt-2 bg-light p-2 rounded">
+            <div class="text-muted small font-cairo mb-1">الوجبات المطلوبة:</div>
+            ${itemsListHtml}
+            ${noteHtml}
+          </div>
+
+          <div class="mt-3">
+            ${actionBtn}
+            ${cancelBtn}
+          </div>
+        </div>
+      `;
+    }
+
+    // Transition stages controller
+    window.moveOrder = (id, newStatus) => {
+      const order = Store.orders.find(o => o.id === id);
+      if (order) {
+        order.status = newStatus;
+        
+        // If ready, we can save status as 'delivery' (or 'ready' for table order)
+        if (newStatus === 'ready') {
+          if (order.type === 'Delivery') {
+            order.status = 'delivery';
+          } else {
+            order.status = 'ready'; // Dine-in or pickup
+          }
+        }
+        
+        saveState();
+        renderOrders();
+        toast(`تم تحديث حالة الطلب #${id}`, 'success');
+      }
+    };
+
+    // Cancel / Reject order
+    window.cancelOrder = (id) => {
+      if (confirm('هل أنت متأكد من إلغاء ورفض هذا الطلب بالكامل؟')) {
+        const order = Store.orders.find(o => o.id === id);
+        if (order) {
+          order.status = 'cancelled';
+          saveState();
+          renderOrders();
+          toast(`تم إلغاء الطلب رقم #${id}`, 'danger');
+        }
+      }
+    };
+
+    // Keep stopwatch running in real-time
+    setInterval(() => {
+      document.querySelectorAll('.timer-pill').forEach(pill => {
+        const timestamp = parseInt(pill.getAttribute('data-time'));
+        const timeData = getElapsedTimeText(timestamp);
+        pill.innerText = timeData.text;
+
+        // Dynamic recoloring
+        pill.className = 'timer-pill font-outfit';
+        if (timeData.minutes >= 5 && timeData.minutes < 10) {
+          pill.classList.add('orange');
+        } else if (timeData.minutes >= 10) {
+          pill.classList.add('timer-red-flash', 'red');
+        } else {
+          pill.classList.add('green');
+        }
+      });
+    }, 1000);
+
+    // Cross-tab real-time sync event listener
+    window.addEventListener('store-updated', () => {
+      // Check if new orders arrived to play sound
+      const currentOrdersCount = Store.orders.length;
+      if (currentOrdersCount > previousOrdersCount) {
+        // Find if the new order belongs to the kitchen's branch filter
+        const newOrder = Store.orders[Store.orders.length - 1];
+        if (branchFilter.value === 'all' || newOrder.branch === branchFilter.value) {
+          playChime('alert');
+          toast('وصل طلب جديد للمطبخ!', 'alert');
+        }
+      }
+      previousOrdersCount = currentOrdersCount;
+      renderOrders();
+    });
+
+    // Initialize Page
+    initFilters();
+    renderOrders();
+  </script>
+</body>
+</html>

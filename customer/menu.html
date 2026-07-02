@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>القائمة المميزة | نظام المطاعم</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar navbar-expand-lg bg-white shadow-sm sticky-top py-3">
+    <div class="container">
+      <a class="navbar-brand fw-bold text-success d-flex align-items-center gap-2" href="#">
+        <i class="fa-solid fa-utensils fs-4"></i>
+        <span class="font-cairo">المطعم الفاخر</span>
+      </a>
+
+      <!-- Quick Actions for Ordering -->
+      <div class="d-flex align-items-center gap-3 ms-auto">
+        <div class="d-none d-md-flex align-items-center gap-2">
+          <label class="small text-muted font-cairo fw-600 mb-0">الفرع:</label>
+          <select class="form-select form-select-sm border-secondary-subtle" id="branchSelector" style="min-width: 140px;">
+            <!-- Rendered dynamically -->
+          </select>
+        </div>
+
+        <div class="d-none d-md-flex align-items-center gap-2">
+          <label class="small text-muted font-cairo fw-600 mb-0">التوصيل:</label>
+          <select class="form-select form-select-sm border-secondary-subtle" id="typeSelector" style="min-width: 120px;">
+            <option value="Delivery">توصيل</option>
+            <option value="Pickup">استلام من الفرع</option>
+            <option value="Hall">طلب بالصالة</option>
+          </select>
+        </div>
+
+        <!-- Dine-in Table Selector (only active when dining in) -->
+        <div id="tableContainer" class="d-none align-items-center gap-2">
+          <label class="small text-muted font-cairo fw-600 mb-0">الطاولة:</label>
+          <select class="form-select form-select-sm border-secondary-subtle" id="tableSelector" style="min-width: 80px;">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+          </select>
+        </div>
+
+        <!-- Cart trigger button with Badge -->
+        <button class="btn btn-main position-relative px-3" data-bs-toggle="offcanvas" data-bs-target="#cartCanvas">
+          <i class="fa fa-cart-shopping me-1"></i>
+          <span class="position-absolute top-0 start-0 translate-middle badge rounded-pill bg-danger font-outfit" id="cartBadge">0</span>
+        </button>
+
+        <button class="btn btn-outline-danger btn-sm px-2 py-1" onclick="logout()" title="تسجيل الخروج">
+          <i class="fa-solid fa-sign-out-alt"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Hero Area -->
+  <div class="bg-success text-white py-4 mb-4" style="background: linear-gradient(135deg, #065f46 0%, #0f172a 100%);">
+    <div class="container text-center py-2">
+      <h2 class="fw-bold font-cairo">أشهى المأكولات المحضرة بحب</h2>
+      <p class="mb-0 text-white-50">اختر من قائمتنا المميزة واستمتع بتجربة طعام لا تُنسى</p>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="container py-2">
+    <div class="row mb-4 align-items-center g-3">
+      <!-- Search Field -->
+      <div class="col-lg-4 col-md-5">
+        <div class="input-group shadow-sm">
+          <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa fa-search"></i></span>
+          <input class="form-control border-start-0" id="search" placeholder="ابحث عن وجبة المفضلة...">
+        </div>
+      </div>
+
+      <!-- Categories Filter List -->
+      <div class="col-lg-5 col-md-7">
+        <div class="d-flex gap-2 overflow-x-auto pb-1" id="categoryTabs">
+          <button class="btn btn-sm btn-dark text-nowrap filter-btn active" data-category="all">الكل</button>
+          <button class="btn btn-sm btn-outline-dark text-nowrap filter-btn" data-category="main">وجبات رئيسية</button>
+          <button class="btn btn-sm btn-outline-dark text-nowrap filter-btn" data-category="family">عائلية</button>
+          <button class="btn btn-sm btn-outline-dark text-nowrap filter-btn" data-category="appetizer">مقبلات</button>
+          <button class="btn btn-sm btn-outline-dark text-nowrap filter-btn" data-category="dessert">حلويات</button>
+          <button class="btn btn-sm btn-outline-dark text-nowrap filter-btn" data-category="drinks">مشروبات</button>
+        </div>
+      </div>
+
+      <!-- Sorting Select -->
+      <div class="col-lg-3 col-md-12 text-md-end">
+        <select class="form-select shadow-sm" id="sortSelector">
+          <option value="default">الترتيب الافتراضي</option>
+          <option value="price-asc">السعر: من الأقل للأعلى</option>
+          <option value="price-desc">السعر: من الأعلى للأقل</option>
+          <option value="rating">حسب التقييم</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Food Cards Grid -->
+    <div class="row g-4" id="menuGrid">
+      <!-- Generated dynamically -->
+    </div>
+  </div>
+
+  <!-- Dynamic Cart Drawer -->
+  <div class="offcanvas offcanvas-end" tabindex="-1" id="cartCanvas" style="width: 450px; max-width: 100%;">
+    <div class="offcanvas-header border-bottom">
+      <h5 class="offcanvas-title font-cairo fw-bold text-success"><i class="fa fa-shopping-bag me-2"></i>سلة المشتريات</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+
+    <div class="offcanvas-body d-flex flex-column">
+      <!-- Cart Items List -->
+      <div class="flex-grow-1 overflow-y-auto" id="cartItems" style="max-height: calc(100vh - 350px);">
+        <!-- Generated dynamically -->
+      </div>
+
+      <!-- Cart Calculations Area -->
+      <div class="border-top pt-3 mt-auto">
+        <!-- Promocode Input -->
+        <div class="input-group mb-3 shadow-sm">
+          <input type="text" class="form-control" id="couponInput" placeholder="كود الخصم (مثال: SAVE10)">
+          <button class="btn btn-main px-3" type="button" id="applyCouponBtn">تطبيق</button>
+        </div>
+        <div id="couponStatus" class="small mb-3"></div>
+
+        <div class="d-flex justify-content-between text-muted mb-2">
+          <span>المجموع الفرعي:</span>
+          <span class="fw-bold font-outfit" id="subtotalVal">0 ج</span>
+        </div>
+        
+        <div class="d-flex justify-content-between text-muted mb-2">
+          <span>الخصم المطبق:</span>
+          <span class="fw-bold font-outfit text-danger" id="discountVal">0 ج</span>
+        </div>
+
+        <div class="d-flex justify-content-between text-muted mb-2">
+          <span>الضريبة (14%):</span>
+          <span class="fw-bold font-outfit" id="vatVal">0 ج</span>
+        </div>
+
+        <div class="d-flex justify-content-between text-muted mb-3">
+          <span>رسوم التوصيل:</span>
+          <span class="fw-bold font-outfit" id="deliveryVal">30 ج</span>
+        </div>
+
+        <hr>
+
+        <div class="d-flex justify-content-between mb-4">
+          <h4 class="font-cairo fw-bold">الإجمالي النهائي:</h4>
+          <h4 class="fw-bold text-success font-outfit" id="cartTotal">0 ج</h4>
+        </div>
+
+        <button onclick="goToCheckout()" class="btn btn-main btn-lg w-100 py-3 font-cairo shadow-sm" id="checkoutBtn">
+          متابعة عملية الدفع وتأكيد الطلب
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customization Modal -->
+  <div class="modal fade" id="productModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+        <div class="modal-header border-bottom-0 pb-0">
+          <h4 class="modal-title font-cairo fw-bold text-success" id="modalTitle">اسم المنتج</h4>
+          <button class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+
+        <div class="modal-body pt-3">
+          <!-- Size Selector -->
+          <div class="mb-4">
+            <label class="form-label fw-bold font-cairo text-secondary"><i class="fa-solid fa-expand me-2"></i>اختر الحجم</label>
+            <div class="row g-2" id="sizeOptions">
+              <div class="col-4">
+                <input type="radio" class="btn-check" name="sizeOpt" id="sizeS" value="Small" checked>
+                <label class="btn btn-outline-secondary w-100 py-2 border-2" for="sizeS">
+                  <div class="small fw-bold">صغير</div>
+                  <div class="small text-muted font-outfit">+0 ج</div>
+                </label>
+              </div>
+              <div class="col-4">
+                <input type="radio" class="btn-check" name="sizeOpt" id="sizeM" value="Medium">
+                <label class="btn btn-outline-secondary w-100 py-2 border-2" for="sizeM">
+                  <div class="small fw-bold">وسط</div>
+                  <div class="small text-muted font-outfit">+30 ج</div>
+                </label>
+              </div>
+              <div class="col-4">
+                <input type="radio" class="btn-check" name="sizeOpt" id="sizeL" value="Large">
+                <label class="btn btn-outline-secondary w-100 py-2 border-2" for="sizeL">
+                  <div class="small fw-bold">كبير</div>
+                  <div class="small text-muted font-outfit">+60 ج</div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Addons Checklist -->
+          <div class="mb-4">
+            <label class="form-label fw-bold font-cairo text-secondary"><i class="fa-solid fa-plus-circle me-2"></i>الإضافات المفضلة</label>
+            <div class="list-group list-group-flush border rounded-3 p-1">
+              <label class="list-group-item d-flex justify-content-between align-items-center border-0 py-2">
+                <div class="d-flex align-items-center">
+                  <input class="form-check-input me-2 addon-check" type="checkbox" value="جبنة إضافية" data-price="15" id="addonCheese">
+                  <span>جبنة شيدر إضافية</span>
+                </div>
+                <span class="badge bg-secondary-subtle text-secondary font-outfit">+15 ج</span>
+              </label>
+              <label class="list-group-item d-flex justify-content-between align-items-center border-0 py-2">
+                <div class="d-flex align-items-center">
+                  <input class="form-check-input me-2 addon-check" type="checkbox" value="صوص خاص" data-price="10" id="addonSauce">
+                  <span>صوص المطعم السري</span>
+                </div>
+                <span class="badge bg-secondary-subtle text-secondary font-outfit">+10 ج</span>
+              </label>
+              <label class="list-group-item d-flex justify-content-between align-items-center border-0 py-2">
+                <div class="d-flex align-items-center">
+                  <input class="form-check-input me-2 addon-check" type="checkbox" value="فلفل هالبينو" data-price="10" id="addonJalapeno">
+                  <span>فلفل هالبينو حار</span>
+                </div>
+                <span class="badge bg-secondary-subtle text-secondary font-outfit">+10 ج</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Special Request Notes -->
+          <div class="mb-3">
+            <label class="form-label fw-bold font-cairo text-secondary"><i class="fa-solid fa-comment-dots me-2"></i>ملاحظات خاصة</label>
+            <textarea class="form-control" id="customNote" rows="2" placeholder="مثال: بدون بصل، صوص خارجي..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer border-top-0 pt-0">
+          <button class="btn btn-main w-100 py-3 font-cairo fs-5" id="addFromModal">
+            إضافة للسلة بـ <span id="modalBtnPrice" class="font-outfit">0</span> ج
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/state.js"></script>
+  <script src="../js/ui.js"></script>
+
+  <script>
+    protect('customer');
+
+    // UI elements references
+    const grid = document.getElementById('menuGrid');
+    const cartItems = document.getElementById('cartItems');
+    const cartBadge = document.getElementById('cartBadge');
+    const cartTotal = document.getElementById('cartTotal');
+    const subtotalVal = document.getElementById('subtotalVal');
+    const vatVal = document.getElementById('vatVal');
+    const deliveryVal = document.getElementById('deliveryVal');
+    const discountVal = document.getElementById('discountVal');
+    const branchSelector = document.getElementById('branchSelector');
+    const typeSelector = document.getElementById('typeSelector');
+    const tableContainer = document.getElementById('tableContainer');
+    const tableSelector = document.getElementById('tableSelector');
+    const couponInput = document.getElementById('couponInput');
+    const couponStatus = document.getElementById('couponStatus');
+    const applyCouponBtn = document.getElementById('applyCouponBtn');
+
+    let currentCategory = 'all';
+    let searchQuery = '';
+    let selectedProduct = null;
+    let appliedCoupon = null;
+
+    // Load branches
+    function initBranches() {
+      branchSelector.innerHTML = Store.branches.map(b => `<option value="${b.name}">${b.name}</option>`).join('');
+      // Save current customer choices
+      if(!localStorage.getItem('selectedBranch')) {
+        localStorage.setItem('selectedBranch', Store.branches[0].name);
+      }
+      branchSelector.value = localStorage.getItem('selectedBranch');
+    }
+
+    branchSelector.onchange = () => {
+      localStorage.setItem('selectedBranch', branchSelector.value);
+      toast(`تم تغيير الفرع إلى: ${branchSelector.value}`, 'info');
+    };
+
+    // Dining type handling
+    typeSelector.onchange = () => {
+      const val = typeSelector.value;
+      localStorage.setItem('deliveryType', val);
+      if (val === 'Hall') {
+        tableContainer.classList.remove('d-none');
+        tableContainer.classList.add('d-flex');
+      } else {
+        tableContainer.classList.add('d-none');
+        tableContainer.classList.remove('d-flex');
+      }
+      renderCart(); // recalculates delivery fee (0 for pickup/hall)
+    };
+
+    // Render Menu Items
+    function renderMenu() {
+      grid.innerHTML = '';
+      
+      let filtered = [...Store.menu];
+
+      // Filter by category
+      if (currentCategory !== 'all') {
+        filtered = filtered.filter(item => item.category === currentCategory);
+      }
+
+      // Filter by search query
+      if (searchQuery) {
+        filtered = filtered.filter(item => item.name.toLowerCase().includes(searchQuery) || (item.description && item.description.toLowerCase().includes(searchQuery)));
+      }
+
+      // Apply Sort
+      const sortBy = document.getElementById('sortSelector').value;
+      if (sortBy === 'price-asc') {
+        filtered.sort((a, b) => a.price - b.price);
+      } else if (sortBy === 'price-desc') {
+        filtered.sort((a, b) => b.price - a.price);
+      } else if (sortBy === 'rating') {
+        filtered.sort((a, b) => b.rating - a.rating);
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-12 text-center py-5">
+            <i class="fa-solid fa-face-frown text-muted fs-1 mb-3"></i>
+            <h4 class="text-muted font-cairo">لم نعثر على أي وجبة بهذا الاسم</h4>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(item => {
+        grid.innerHTML += `
+          <div class="col-lg-3 col-md-6 animate-toast">
+            <div class="card food-card shadow-sm h-100 d-flex flex-column">
+              <div class="position-relative overflow-hidden">
+                <img src="${item.image || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=600'}" class="food-img" alt="${item.name}">
+                ${item.best ? '<span class="position-absolute top-2 start-2 badge bg-warning text-dark font-cairo fw-bold"><i class="fa fa-star me-1"></i>الأكثر طلباً</span>' : ''}
+                ${item.veg ? '<span class="position-absolute top-2 end-2 badge bg-success font-cairo"><i class="fa-solid fa-leaf me-1"></i>نباتي</span>' : ''}
+              </div>
+              
+              <div class="card-body p-3 d-flex flex-column flex-grow-1">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <h5 class="fw-bold font-cairo mb-0" style="font-size:1.1rem;">${item.name}</h5>
+                  <span class="badge badge-soft font-outfit d-flex align-items-center gap-1">${item.rating} <i class="fa fa-star text-warning"></i></span>
+                </div>
+                
+                <p class="text-muted small flex-grow-1 font-cairo">${item.description || 'مكونات فاخرة وطعم أصيل ولذيذ.'}</p>
+                
+                <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+                  <h4 class="fw-bold text-success font-outfit mb-0" style="font-size:1.3rem;">${item.price} ج</h4>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-main btn-sm px-3" onclick="openModal(${item.id})">
+                      إضافة
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm rounded-3" onclick="toggleFavorite(this)">
+                      <i class="fa-regular fa-heart"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    // Modal product configuration
+    const sizeAddonPrices = { Small: 0, Medium: 30, Large: 60 };
+
+    function calculateModalPrice() {
+      if (!selectedProduct) return 0;
+      let price = selectedProduct.price;
+      
+      // Size selection
+      const sizeVal = document.querySelector('input[name="sizeOpt"]:checked').value;
+      price += sizeAddonPrices[sizeVal];
+
+      // Addons
+      document.querySelectorAll('.addon-check:checked').forEach(chk => {
+        price += parseFloat(chk.getAttribute('data-price'));
+      });
+
+      document.getElementById('modalBtnPrice').innerText = price;
+      return price;
+    }
+
+    // Recalculate price as customer interacts with options
+    document.querySelectorAll('input[name="sizeOpt"]').forEach(input => {
+      input.addEventListener('change', calculateModalPrice);
+    });
+    document.querySelectorAll('.addon-check').forEach(input => {
+      input.addEventListener('change', calculateModalPrice);
+    });
+
+    function openModal(id) {
+      selectedProduct = Store.menu.find(i => i.id === id);
+      document.getElementById('modalTitle').innerText = selectedProduct.name;
+      document.getElementById('customNote').value = '';
+      
+      // Reset radio and checkboxes
+      document.getElementById('sizeS').checked = true;
+      document.querySelectorAll('.addon-check').forEach(chk => chk.checked = false);
+
+      calculateModalPrice();
+      new bootstrap.Modal(document.getElementById('productModal')).show();
+    }
+
+    // Add to cart from modal
+    document.getElementById('addFromModal').onclick = () => {
+      const selectedSize = document.querySelector('input[name="sizeOpt"]:checked').value;
+      const extras = [];
+      document.querySelectorAll('.addon-check:checked').forEach(chk => {
+        extras.push(chk.value);
+      });
+      const note = document.getElementById('customNote').value.trim();
+      const finalPrice = calculateModalPrice();
+
+      // Check if item with same configuration already in cart to group them
+      const existing = Store.cart.find(c => c.id === selectedProduct.id && c.size === selectedSize && JSON.stringify(c.extras.sort()) === JSON.stringify(extras.sort()) && c.note === note);
+
+      if (existing) {
+        existing.count += 1;
+      } else {
+        Store.cart.push({
+          cartId: Date.now() + Math.random(), // Unique item entry id
+          id: selectedProduct.id,
+          name: selectedProduct.name,
+          basePrice: selectedProduct.price,
+          price: finalPrice, // dynamic configured price
+          size: selectedSize,
+          extras: extras,
+          note: note,
+          count: 1
+        });
+      }
+
+      saveState();
+      renderCart();
+      toast('تم إضافة المنتج وتخصيصه إلى سلة المشتريات', 'success');
+      bootstrap.Modal.getInstance(document.getElementById('productModal')).hide();
+    };
+
+    // Render Shopping Cart
+    function renderCart() {
+      cartItems.innerHTML = '';
+      let total = 0;
+      let itemCount = 0;
+
+      if (Store.cart.length === 0) {
+        cartItems.innerHTML = `
+          <div class="text-center py-5">
+            <i class="fa-solid fa-cart-flatbed-empty text-muted fs-1 mb-3"></i>
+            <p class="text-muted font-cairo">سلة المشتريات فارغة تماماً</p>
+          </div>
+        `;
+        cartBadge.innerText = '0';
+        subtotalVal.innerText = '0 ج';
+        discountVal.innerText = '0 ج';
+        vatVal.innerText = '0 ج';
+        deliveryVal.innerText = '0 ج';
+        cartTotal.innerText = '0 ج';
+        document.getElementById('checkoutBtn').disabled = true;
+        return;
+      }
+
+      document.getElementById('checkoutBtn').disabled = false;
+
+      Store.cart.forEach(item => {
+        total += item.price * item.count;
+        itemCount += item.count;
+
+        const extrasText = item.extras.length > 0 ? `<div class="small text-success">+ إضافات: ${item.extras.join(', ')}</div>` : '';
+        const sizeText = `<span class="badge bg-light text-dark font-cairo me-1">${item.size === 'Small' ? 'صغير' : item.size === 'Medium' ? 'وسط' : 'كبير'}</span>`;
+        const noteText = item.note ? `<div class="small text-warning fst-italic">ملاحظة: ${item.note}</div>` : '';
+
+        cartItems.innerHTML += `
+          <div class="d-flex justify-content-between align-items-center mb-3 p-2 border-bottom border-secondary-subtle animate-toast">
+            <div class="flex-grow-1">
+              <h6 class="mb-1 font-cairo fw-bold">${item.name}</h6>
+              <div class="d-flex align-items-center gap-1 mb-1">
+                ${sizeText}
+                <span class="text-success fw-bold font-outfit small">${item.price} ج</span>
+              </div>
+              ${extrasText}
+              ${noteText}
+            </div>
+
+            <!-- Quantity adjusters -->
+            <div class="d-flex align-items-center gap-2">
+              <button class="btn btn-sm btn-outline-secondary px-2 py-0 font-outfit" onclick="updateQty('${item.cartId}', -1)">-</button>
+              <span class="font-outfit fw-bold">${item.count}</span>
+              <button class="btn btn-sm btn-outline-secondary px-2 py-0 font-outfit" onclick="updateQty('${item.cartId}', 1)">+</button>
+              <button class="btn btn-sm btn-danger ms-2" onclick="removeItem('${item.cartId}')" title="إزالة">
+                <i class="fa fa-trash"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      cartBadge.innerText = itemCount;
+      subtotalVal.innerText = `${total} ج`;
+
+      // Coupon discount calculation
+      let discount = 0;
+      if (appliedCoupon) {
+        discount = Math.round(total * (appliedCoupon.discount / 100));
+        discountVal.innerText = `-${discount} ج`;
+      } else {
+        discountVal.innerText = '0 ج';
+      }
+
+      const discountedTotal = total - discount;
+      const vat = Math.round(discountedTotal * 0.14);
+      vatVal.innerText = `${vat} ج`;
+
+      // Delivery fee
+      const diningType = typeSelector.value;
+      const delivery = (diningType === 'Delivery') ? 30 : 0;
+      deliveryVal.innerText = `${delivery} ج`;
+
+      const finalTotal = discountedTotal + vat + delivery;
+      cartTotal.innerText = `${finalTotal} ج`;
+
+      // Save configured prices temporarily for checkout
+      localStorage.setItem('checkoutTotal', finalTotal);
+      localStorage.setItem('checkoutVat', vat);
+      localStorage.setItem('checkoutDelivery', delivery);
+      localStorage.setItem('checkoutDiscount', discount);
+      localStorage.setItem('checkoutSubtotal', total);
+      if(appliedCoupon) {
+        localStorage.setItem('appliedCouponCode', appliedCoupon.code);
+      } else {
+        localStorage.removeItem('appliedCouponCode');
+      }
+    }
+
+    // Update cart item quantity
+    window.updateQty = (cartId, amt) => {
+      const item = Store.cart.find(c => c.cartId == cartId);
+      if (item) {
+        item.count += amt;
+        if (item.count <= 0) {
+          Store.cart = Store.cart.filter(c => c.cartId != cartId);
+        }
+        saveState();
+        renderCart();
+      }
+    };
+
+    // Remove from cart
+    window.removeItem = (cartId) => {
+      Store.cart = Store.cart.filter(c => c.cartId != cartId);
+      saveState();
+      renderCart();
+      toast('تم إزالة الوجبة من السلة', 'warning');
+    };
+
+    // Apply Promo Code
+    applyCouponBtn.onclick = () => {
+      const code = couponInput.value.trim().toUpperCase();
+      if (!code) {
+        appliedCoupon = null;
+        couponStatus.innerHTML = '';
+        renderCart();
+        return;
+      }
+
+      const coupon = Store.coupons.find(c => c.code === code);
+      if (coupon) {
+        appliedCoupon = coupon;
+        couponStatus.innerHTML = `<span class="text-success font-cairo fw-bold"><i class="fa fa-circle-check me-1"></i>تم تطبيق الكود: خصم ${coupon.discount}% (${coupon.description})</span>`;
+        toast(`تم تطبيق كوبون خصم ${coupon.discount}%`, 'success');
+        renderCart();
+      } else {
+        appliedCoupon = null;
+        couponStatus.innerHTML = '<span class="text-danger font-cairo"><i class="fa fa-circle-xmark me-1"></i>كود الخصم غير صحيح أو منتهي الصلاحية</span>';
+        toast('كود خصم غير صحيح', 'danger');
+        renderCart();
+      }
+    };
+
+    // Search bar functionality
+    document.getElementById('search').addEventListener('input', (e) => {
+      searchQuery = e.target.value.toLowerCase().trim();
+      renderMenu();
+    });
+
+    // Sort selector functionality
+    document.getElementById('sortSelector').onchange = () => {
+      renderMenu();
+    };
+
+    // Categories filter click handlers
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.classList.remove('btn-dark', 'active');
+          b.classList.add('btn-outline-dark');
+        });
+        btn.classList.add('btn-dark', 'active');
+        btn.classList.remove('btn-outline-dark');
+
+        currentCategory = btn.getAttribute('data-category');
+        renderMenu();
+      });
+    });
+
+    // Toggle Favorite Animation
+    window.toggleFavorite = (btn) => {
+      const icon = btn.querySelector('i');
+      if (icon.classList.contains('fa-regular')) {
+        icon.classList.remove('fa-regular');
+        icon.classList.add('fa-solid', 'text-danger');
+        toast('تم إضافة الوجبة للمفضلة', 'success');
+      } else {
+        icon.classList.remove('fa-solid', 'text-danger');
+        icon.classList.add('fa-regular');
+        toast('تم إزالة الوجبة من المفضلة', 'info');
+      }
+    };
+
+    // Navigating to checkout page
+    window.goToCheckout = () => {
+      // Save tables selection if hall dining is chosen
+      if (typeSelector.value === 'Hall') {
+        localStorage.setItem('selectedTableNo', tableSelector.value);
+      } else {
+        localStorage.removeItem('selectedTableNo');
+      }
+      location.href = 'checkout.html';
+    };
+
+    // Listen to store updates in other windows/tabs to keep everything in sync
+    window.addEventListener('store-updated', () => {
+      renderMenu();
+      renderCart();
+    });
+
+    // Setup initial view
+    initBranches();
+    renderMenu();
+    renderCart();
+  </script>
+</body>
+</html>
